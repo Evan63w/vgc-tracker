@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10182d">
-  <title>Evan's Road to Chicago</title>
+  <title>VGC Tracker</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span><strong>ROAD TO CHICAGO</strong><small>VGC SEASON TRACKER</small></span></div>
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span><strong>VGC TRACKER</strong><small>POKÉMON SEASON TRACKER</small></span></div>
     <div class="topbar-actions"><span class="season-badge" id="season-badge">2027 SEASON</span><button class="button primary" id="add-result" type="button"><span aria-hidden="true">+</span> Log a result</button></div>
   </header>
   <main class="layout">
     <div id="storage-error" class="notice error" role="alert" hidden></div>
     <div id="published-error" class="notice error" role="alert" hidden></div>
-    <div class="view-switch" aria-label="Results view"><button type="button" class="season-tab active" id="published-view" aria-pressed="true">Evan's results</button><button type="button" class="season-tab" id="personal-view" aria-pressed="false">My results</button><span id="view-description">Published results are read-only.</span></div>
+    <div class="view-switch" aria-label="Results view"><button type="button" class="season-tab active" id="published-view" aria-pressed="true">Published results</button><button type="button" class="season-tab" id="personal-view" aria-pressed="false">My results</button><span id="view-description">Published results are read-only.</span></div>
     <div class="dashboard-heading"><div><p class="dashboard-kicker" id="dashboard-kicker">2027 CHAMPIONSHIP SERIES</p><h1>Season dashboard</h1><div class="season-tabs" id="season-tabs" role="tablist" aria-label="Season"></div></div><div class="dashboard-actions"><button class="button secondary" id="add-upcoming" type="button">+ Add upcoming event</button><a href="#results-section" class="journal-link">Jump to events <span aria-hidden="true">↓</span></a></div></div>
     <section class="summary" aria-label="Season overview">
       <article class="points-card"><div class="card-label">CHAMPIONSHIP POINTS <span aria-hidden="true">✦</span></div><div class="points-number" id="total-points">0 <small>CP</small></div><div class="goal-heading"><span>200 CP GOAL</span><strong id="goal-status">200 CP to go</strong></div><div class="goal-track" id="goal-progress" role="progressbar" aria-label="Progress toward your 200 championship point goal" aria-valuemin="0" aria-valuemax="200" aria-valuenow="0"><span id="goal-fill"></span></div><div id="celebration-particles" class="celebration-particles" aria-hidden="true"></div><div id="celebration-message" class="celebration-message" role="status" aria-live="polite" hidden></div></article>
@@ -35,7 +35,7 @@
       <div class="breakdown" id="breakdown"></div>
       <details class="rules"><summary>How are points calculated?</summary><p>Points depend on placement and the minimum attendance, or “kicker.” Regional, Special, and International results share a best-five limit; Global and Grand Challenges share a best-four limit. Challenges and Cups each have their own best-four limit. Only the highest point awards count.</p><p>For online events, use your eligible ranking and competitor count within your rating zone and age division. Results are assumed to belong to the 2027 season. Official rules and eligibility can change; compare your total with your Play! Pokémon account.</p><p>Official tables: <a href="https://championships.pokemon.com/en-us/about/league-challenges-and-league-cup" target="_blank" rel="noopener noreferrer">Local events</a> · <a href="https://championships.pokemon.com/en-us/about/pokemon-regional-and-special-championships" target="_blank" rel="noopener noreferrer">Regional &amp; Special</a> · <a href="https://championships.pokemon.com/en-us/about/international-championships" target="_blank" rel="noopener noreferrer">International</a> · <a href="https://championships.pokemon.com/en-us/about/pokemon-vgc-global-challenge-grand-challenge" target="_blank" rel="noopener noreferrer">Online events</a></p></details>
     </section>
-    <footer><span>Made by Evan. Personal results are saved in this browser on this device.</span><span id="backup-actions"><button type="button" class="text-button" id="export-data">Export backup</button><button type="button" class="text-button" id="import-data">Import backup</button><input id="import-file" type="file" accept="application/json,.json" hidden></span></footer>
+    <footer><span>Personal results are saved in this browser on this device.</span><span id="backup-actions"><button type="button" class="text-button" id="export-data">Export backup</button><button type="button" class="text-button" id="import-data">Import backup</button><input id="import-file" type="file" accept="application/json,.json" hidden></span></footer>
   </main>
 
   <dialog id="result-dialog">

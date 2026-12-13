@@ -436,7 +436,7 @@ $('#export-data').addEventListener('click', () => {
   if (!storageReady) { showError($('#storage-error'), 'Cannot export because saved data could not be loaded.'); return; }
   const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, results }, null, 2)], { type: 'application/json' }));
   const link = document.createElement('a');
-  link.href = url; link.download = 'road-to-chicago-2027.json'; link.click();
+  link.href = url; link.download = 'vgc-tracker-backup.json'; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 $('#import-data').addEventListener('click', () => $('#import-file').click());

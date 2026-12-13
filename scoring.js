@@ -44,7 +44,7 @@ export function backfillLocations(results) {
 
 export function parseBackup(text) {
   const data = JSON.parse(text);
-  if (!data || data.version !== 1 || !Array.isArray(data.results)) throw new Error('This is not a valid Road to Chicago backup.');
+  if (!data || data.version !== 1 || !Array.isArray(data.results)) throw new Error('This is not a valid VGC Tracker backup.');
   const ids = new Set();
   for (const result of data.results) {
     const error = validateResult(result);

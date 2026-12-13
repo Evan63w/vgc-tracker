@@ -30,5 +30,5 @@ createServer(async (req, res) => {
     res.writeHead(500).end('Could not load the app');
   }
 }).listen(port, '127.0.0.1', () => {
-  console.log(`Road to Chicago running at http://localhost:${port}`);
+  console.log(`VGC Tracker running at http://localhost:${port}`);
 });
