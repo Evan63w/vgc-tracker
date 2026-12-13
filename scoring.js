@@ -42,6 +42,19 @@ export function backfillLocations(results) {
   return results.map((result) => Object.hasOwn(result, 'location') ? result : { ...result, location: inferLocation(result.name) });
 }
 
+export function parseBackup(text) {
+  const data = JSON.parse(text);
+  if (!data || data.version !== 1 || !Array.isArray(data.results)) throw new Error('This is not a valid Road to Chicago backup.');
+  const ids = new Set();
+  for (const result of data.results) {
+    const error = validateResult(result);
+    if (error) throw new Error(`Invalid result in saved data: ${error}`);
+    if (ids.has(result.id)) throw new Error('Saved data contains duplicate result IDs.');
+    ids.add(result.id);
+  }
+  return backfillLocations(data.results);
+}
+
 export function isUpcoming(result) {
   return result.status === 'upcoming';
 }

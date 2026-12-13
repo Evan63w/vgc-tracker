@@ -1,4 +1,4 @@
-import { EVENT_TYPES, GROUPS, scoreEvent, summarize, validateResult, inferLocation, backfillLocations, backfillRegulations, calculatePointGains, calculateSeasonGains, summarizeSeasons, seasonOf, listSeasons, maxPointsForGroup, isUpcoming } from './scoring.js';
+import { EVENT_TYPES, GROUPS, scoreEvent, summarize, validateResult, inferLocation, parseBackup, backfillRegulations, calculatePointGains, calculateSeasonGains, summarizeSeasons, seasonOf, listSeasons, maxPointsForGroup, isUpcoming } from './scoring.js';
 import { createSpriteLookup, parseTeam } from './team-sprites.js';
 
 const STORAGE_KEY = 'vgc-field-notes-2027-v1';
@@ -7,7 +7,12 @@ const $ = (selector) => document.querySelector(selector);
 const form = $('#result-form');
 const dialog = $('#result-dialog');
 let results = [];
-let seasonView = localStorage.getItem(SEASON_KEY);
+let personalResults = [];
+let publishedResults = [];
+let resultsView = 'published';
+let personalSeasonView = localStorage.getItem(SEASON_KEY);
+let publishedSeasonView = 'all';
+let seasonView = publishedSeasonView;
 let editingId = null;
 let storageReady = false;
 let spriteLookup = null;
@@ -31,27 +36,19 @@ const displayDate = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString(u
 const showError = (element, message) => { element.textContent = message; element.hidden = false; };
 const hideError = (element) => { element.hidden = true; element.textContent = ''; };
 
-function parseBackup(text) {
-  const data = JSON.parse(text);
-  if (!data || data.version !== 1 || !Array.isArray(data.results)) throw new Error('This is not a valid Road to Chicago backup.');
-  const ids = new Set();
-  for (const result of data.results) {
-    const error = validateResult(result);
-    if (error) throw new Error(`Invalid result in saved data: ${error}`);
-    if (ids.has(result.id)) throw new Error('Saved data contains duplicate result IDs.');
-    ids.add(result.id);
-  }
-  return backfillLocations(data.results);
-}
-
 function save(next) {
+  if (resultsView !== 'personal') {
+    showError($('#storage-error'), 'Published results are read-only. Switch to My results to make changes.');
+    return false;
+  }
   if (!storageReady) {
     showError($('#storage-error'), 'Storage is unavailable. Changes have not been saved; check browser storage permissions.');
     return false;
   }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, results: next }));
-    results = next;
+    personalResults = next;
+    results = personalResults;
     hideError($('#storage-error'));
     clearCelebration();
     render();
@@ -65,13 +62,14 @@ function save(next) {
 function load() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    results = stored === null ? [] : backfillRegulations(parseBackup(stored));
+    personalResults = stored === null ? [] : backfillRegulations(parseBackup(stored));
     if (stored !== null && JSON.parse(stored).results.some((result) => !Object.hasOwn(result, 'location') || !Object.hasOwn(result, 'regulation'))) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, results }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, results: personalResults }));
       } catch (error) {
         storageReady = false;
         showError($('#storage-error'), `Could not save updated event details: ${error.message}. Your original saved data has not been overwritten.`);
+        results = resultsView === 'published' ? publishedResults : personalResults;
         render();
         return;
       }
@@ -82,6 +80,7 @@ function load() {
     storageReady = false;
     showError($('#storage-error'), `Could not load saved results: ${error.message}. Your saved data has not been overwritten.`);
   }
+  results = resultsView === 'published' ? publishedResults : personalResults;
   render();
 }
 
@@ -95,6 +94,15 @@ function renderSeasonTabs() {
 }
 
 function render() {
+  const personal = resultsView === 'personal';
+  $('#published-view').setAttribute('aria-pressed', String(!personal));
+  $('#personal-view').setAttribute('aria-pressed', String(personal));
+  $('#published-view').classList.toggle('active', !personal);
+  $('#personal-view').classList.toggle('active', personal);
+  $('#view-description').textContent = personal ? 'Your results are saved only in this browser.' : 'Published results are read-only.';
+  $('#add-result').hidden = !personal;
+  $('#add-upcoming').hidden = !personal;
+  $('#backup-actions').hidden = !personal;
   renderSeasonTabs();
   const scoped = seasonView === 'all' ? results : results.filter((result) => seasonOf(result.date) === seasonView);
   const summary = summarizeSeasons(scoped);
@@ -169,12 +177,12 @@ function render() {
       const location = result.location?.trim() ? escapeHtml(result.location.trim()) : 'No location';
       const team = result.team.trim() ? `${renderSprites(result.team)}<details class="result-details"><summary>View team</summary><div class="team">${escapeHtml(result.team)}</div></details>` : '';
       const notes = result.notes?.trim() ? `<details class="result-details"><summary>View tournament notes</summary><div class="team">${escapeHtml(result.notes)}</div></details>` : '';
-      return `<article class="result-card result-card-upcoming"><div class="upcoming-badge">Upcoming</div><div><h3>${escapeHtml(result.name)}</h3><div class="meta">${escapeHtml(EVENT_TYPES[result.type].label)} · ${escapeHtml(displayDate(result.date))} · ${location}${regulation}</div>${renderRounds(result.rounds)}${team}${notes}</div><div class="result-right"><div class="status">Result not entered</div><button class="text-button upcoming-action" type="button" data-action="complete" data-id="${escapeHtml(result.id)}">Enter result</button><button class="text-button" type="button" data-action="edit" data-id="${escapeHtml(result.id)}">Edit</button><button class="text-button" type="button" data-action="delete" data-id="${escapeHtml(result.id)}">Delete</button></div></article>`;
+      return `<article class="result-card result-card-upcoming"><div class="upcoming-badge">Upcoming</div><div><h3>${escapeHtml(result.name)}</h3><div class="meta">${escapeHtml(EVENT_TYPES[result.type].label)} · ${escapeHtml(displayDate(result.date))} · ${location}${regulation}</div>${renderRounds(result.rounds)}${team}${notes}</div><div class="result-right"><div class="status">Result not entered</div>${personal ? `<button class="text-button upcoming-action" type="button" data-action="complete" data-id="${escapeHtml(result.id)}">Enter result</button><button class="text-button" type="button" data-action="edit" data-id="${escapeHtml(result.id)}">Edit</button><button class="text-button" type="button" data-action="delete" data-id="${escapeHtml(result.id)}">Delete</button>` : ''}</div></article>`;
     }
     const points = scoreEvent(result);
     const counted = summary.counted.has(result.id);
     const medal = { 1: 'gold', 2: 'silver', 3: 'bronze' }[result.placement];
-    return `<article class="result-card${points.points > 0 ? ' result-card-points' : ''}${medal ? ` result-card-${medal}` : ''}"><div class="placement${medal ? ` medal medal-${medal}` : ''}" aria-label="${ordinal(result.placement)} place">${ordinal(result.placement)}</div><div><h3>${escapeHtml(result.name)}</h3><div class="meta">${escapeHtml(EVENT_TYPES[result.type].label)} · ${escapeHtml(displayDate(result.date))} · ${result.attendance} players · ${result.location?.trim() ? escapeHtml(result.location.trim()) : 'No location'}${regulation}</div>${renderRounds(result.rounds)}${result.team.trim() ? `${renderSprites(result.team)}<details class="result-details"><summary>View team</summary><div class="team">${escapeHtml(result.team)}</div></details>` : ''}${result.notes?.trim() ? `<details class="result-details"><summary>View tournament notes</summary><div class="team">${escapeHtml(result.notes)}</div></details>` : ''}</div><div class="result-right"><div class="result-points">${points.points} <small>CP</small></div><div class="cp-gain" aria-label="Season total increased by ${gains.get(result.id)} championship points at this event"><span aria-hidden="true">↑</span> +${gains.get(result.id)} CP</div><div class="status">${points.points === 0 ? 'No points awarded' : counted ? 'Counts toward total' : 'Outside best finishes'}</div><button class="text-button" type="button" data-action="edit" data-id="${escapeHtml(result.id)}">Edit</button><button class="text-button" type="button" data-action="delete" data-id="${escapeHtml(result.id)}">Delete</button></div></article>`;
+    return `<article class="result-card${points.points > 0 ? ' result-card-points' : ''}${medal ? ` result-card-${medal}` : ''}"><div class="placement${medal ? ` medal medal-${medal}` : ''}" aria-label="${ordinal(result.placement)} place">${ordinal(result.placement)}</div><div><h3>${escapeHtml(result.name)}</h3><div class="meta">${escapeHtml(EVENT_TYPES[result.type].label)} · ${escapeHtml(displayDate(result.date))} · ${result.attendance} players · ${result.location?.trim() ? escapeHtml(result.location.trim()) : 'No location'}${regulation}</div>${renderRounds(result.rounds)}${result.team.trim() ? `${renderSprites(result.team)}<details class="result-details"><summary>View team</summary><div class="team">${escapeHtml(result.team)}</div></details>` : ''}${result.notes?.trim() ? `<details class="result-details"><summary>View tournament notes</summary><div class="team">${escapeHtml(result.notes)}</div></details>` : ''}</div><div class="result-right"><div class="result-points">${points.points} <small>CP</small></div><div class="cp-gain" aria-label="Season total increased by ${gains.get(result.id)} championship points at this event"><span aria-hidden="true">↑</span> +${gains.get(result.id)} CP</div><div class="status">${points.points === 0 ? 'No points awarded' : counted ? 'Counts toward total' : 'Outside best finishes'}</div>${personal ? `<button class="text-button" type="button" data-action="edit" data-id="${escapeHtml(result.id)}">Edit</button><button class="text-button" type="button" data-action="delete" data-id="${escapeHtml(result.id)}">Delete</button>` : ''}</div></article>`;
   }).join('')}</div>`;
 }
 
@@ -343,6 +351,16 @@ function openForm(result = null, status = null) {
 
 $('#event-type').innerHTML = Object.entries(EVENT_TYPES).map(([id, type]) => `<option value="${id}">${escapeHtml(type.label)}</option>`).join('');
 $('#filter').insertAdjacentHTML('beforeend', GROUPS.map((group) => `<option value="${group.id}">${escapeHtml(group.label)}</option>`).join(''));
+function switchResultsView(view) {
+  resultsView = view;
+  results = view === 'published' ? publishedResults : personalResults;
+  seasonView = view === 'published' ? publishedSeasonView : personalSeasonView;
+  for (const selector of ['#filter', '#status-filter', '#location-filter', '#regulation-filter']) $(selector).value = 'all';
+  clearCelebration();
+  render();
+}
+$('#published-view').addEventListener('click', () => switchResultsView('published'));
+$('#personal-view').addEventListener('click', () => switchResultsView('personal'));
 $('#add-result').addEventListener('click', () => openForm());
 $('#add-upcoming').addEventListener('click', () => openForm(null, 'upcoming'));
 $('#cancel-dialog').addEventListener('click', () => dialog.close());
@@ -390,7 +408,11 @@ $('#season-tabs').addEventListener('click', (event) => {
   const tab = event.target.closest('button[data-season]');
   if (!tab) return;
   seasonView = tab.dataset.season;
-  try { localStorage.setItem(SEASON_KEY, seasonView); } catch { /* view preference is optional */ }
+  if (resultsView === 'published') publishedSeasonView = seasonView;
+  else {
+    personalSeasonView = seasonView;
+    try { localStorage.setItem(SEASON_KEY, seasonView); } catch { /* view preference is optional */ }
+  }
   render();
 });
 $('#filter').addEventListener('change', render);
@@ -399,6 +421,7 @@ $('#location-filter').addEventListener('change', render);
 $('#regulation-filter').addEventListener('change', render);
 $('#sort').addEventListener('change', render);
 $('#results').addEventListener('click', (event) => {
+  if (resultsView !== 'personal') return;
   const button = event.target.closest('button[data-action]');
   if (!button) return;
   const result = results.find((item) => item.id === button.dataset.id);
@@ -422,6 +445,7 @@ $('#import-file').addEventListener('change', async (event) => {
   if (!file) return;
   try {
     const imported = parseBackup(await file.text()).map((result) => Object.hasOwn(result, 'regulation') ? result : { ...result, regulation: '' });
+    if (resultsView !== 'personal') throw new Error('Switch to My results to import a backup.');
     if (confirm(`Replace all ${results.length} current results with ${imported.length} results from this backup?`)) save(imported);
   } catch (error) {
     showError($('#storage-error'), `Could not import backup: ${error.message}`);
@@ -436,9 +460,20 @@ $('#results').addEventListener('error', (event) => {
     event.target.parentElement.querySelector('.sprite-error').hidden = false;
   }
 }, true);
+try {
+  const response = await fetch('./published-results.json');
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  publishedResults = parseBackup(await response.text());
+} catch (error) {
+  console.error('Could not load published results:', error);
+  showError($('#published-error'), `Could not load published results: ${error.message}. Your personal results are still available.`);
+  $('#published-view').disabled = true;
+  resultsView = 'personal';
+  seasonView = personalSeasonView;
+}
 load();
 try {
-  const response = await fetch('/sprite-index.json');
+  const response = await fetch('./sprite-index.json');
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const filenames = await response.json();
   if (!Array.isArray(filenames) || !filenames.length || filenames.some((name) => typeof name !== 'string' || !/^[a-z0-9-]+$/.test(name))) throw new Error('Invalid sprite index');

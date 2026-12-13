@@ -1,8 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scoreEvent, summarize, validateResult, inferLocation, backfillLocations, backfillRegulations, calculatePointGains, maxPointsForGroup, seasonOf, summarizeSeasons } from './scoring.js';
+import { scoreEvent, summarize, validateResult, inferLocation, parseBackup, backfillLocations, backfillRegulations, calculatePointGains, maxPointsForGroup, seasonOf, summarizeSeasons } from './scoring.js';
 
 const base = { id: '1', name: 'Test event', type: 'regional', date: '2026-11-20', placement: 1, attendance: 1, team: 'Pikachu', manualPoints: null };
+test('backup parsing validates published snapshots and legacy locations', () => {
+  const backup = (results) => JSON.stringify({ version: 1, results });
+  assert.equal(parseBackup(backup([{ ...base, name: 'Store November Cup' }]))[0].location, 'Store');
+  assert.throws(() => parseBackup(backup([base, base])), /duplicate result IDs/);
+  assert.throws(() => parseBackup(backup([{ ...base, placement: 0 }])), /Invalid result/);
+  assert.throws(() => parseBackup(JSON.stringify({ version: 2, results: [] })), /not a valid/);
+});
 const tables = {
   challenge: [[1, 0, 15], [2, 4, 12], [4, 8, 10], [8, 14, 8], [16, 25, 6], [32, 48, 4]],
   cup: [[1, 0, 50], [2, 4, 40], [4, 8, 32], [8, 17, 25], [16, 48, 20], [32, 80, 16], [64, 128, 13]],

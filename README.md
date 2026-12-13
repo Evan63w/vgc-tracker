@@ -2,7 +2,9 @@
 
 A 2027 Pokémon VGC season tracker. Run `npm start` with Node.js 20 or newer, then open http://localhost:4179. If the port is occupied, run `PORT=4180 npm start` and open http://localhost:4180 instead. No packages or account are required. Run `npm test` for scoring tests.
 
-Results are saved in this browser on this device using localStorage, not to an online account. Browser data can be cleared or lost; use **Export backup** and keep the JSON file somewhere safe. **Import backup** replaces current results after confirmation. Other browsers, devices, and website origins have separate storage.
+**Evan's results** shows a read-only published snapshot from `published-results.json`. This file, including its teams and notes, is public when the site is public. To update it, export a backup from **My results**, replace `published-results.json` with that backup, and commit and deploy the change; browser edits do not update the published snapshot automatically. Relative asset paths support hosting under a GitHub Pages project path.
+
+**My results** is separate from the published snapshot and is saved in this browser on this device using localStorage, not to an online account. Existing browser results are preserved there. Browser data can be cleared or lost; use **Export backup** and keep the JSON file somewhere safe. **Import backup** replaces personal results after confirmation. Other browsers, devices, and website origins have separate storage.
 
 Use **Add upcoming event** to save a tournament before it happens. A name, type, and date are required; location, team, and notes are optional. Upcoming events have no placement or points and do not affect CP or best-finish limits. Choose **Enter result** on the event afterward, then enter your placement and eligible attendance to calculate points. Upcoming events remain planned until you enter a result, even after their date. They are saved and included in backups alongside completed results; existing saved results remain completed.
 
