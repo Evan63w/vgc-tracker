@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { scoreEvent, summarize, validateResult, inferLocation, parseBackup, backfillLocations, backfillRegulations, calculatePointGains, maxPointsForGroup, seasonOf, summarizeSeasons } from './scoring.js';
 
 const base = { id: '1', name: 'Test event', type: 'regional', date: '2026-11-20', placement: 1, attendance: 1, team: 'Pikachu', manualPoints: null };
-test('backup parsing validates published snapshots and legacy locations', () => {
+test('backup parsing validates results and legacy locations', () => {
   const backup = (results) => JSON.stringify({ version: 1, results });
   assert.equal(parseBackup(backup([{ ...base, name: 'Store November Cup' }]))[0].location, 'Store');
   assert.throws(() => parseBackup(backup([base, base])), /duplicate result IDs/);

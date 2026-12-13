@@ -10,7 +10,6 @@ const files = {
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/scoring.js': ['scoring.js', 'text/javascript; charset=utf-8'],
   '/team-sprites.js': ['team-sprites.js', 'text/javascript; charset=utf-8'],
-  '/published-results.json': ['published-results.json', 'application/json; charset=utf-8'],
   '/sprite-index.json': ['sprite-index.json', 'application/json; charset=utf-8']
 };
 const port = Number(process.env.PORT || 4179);
